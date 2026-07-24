@@ -1,0 +1,114 @@
+name: Build Redmi AX5 JDC Firmware
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Redmi AX5 JDC Firmware
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup build environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libncurses5-dev gawk git subversion libssl-dev gettext zlib1g-dev swig unzip time rsync python3-distutils
+
+      - name: Update feeds
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Apply LiBwrt NSS kernel and WiFi optimizations
+        run: |
+          mkdir -p /tmp/custom-config
+          cp target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6000-redmi-ax5-jdc.dts /tmp/custom-config/
+          cp target/linux/qualcommax/image/ipq60xx.mk /tmp/custom-config/
+          cp target/linux/qualcommax/ipq60xx/base-files/etc/board.d/02_network /tmp/custom-config/
+          cp target/linux/qualcommax/ipq60xx/base-files/etc/hotplug.d/firmware/11-ath11k-caldata /tmp/custom-config/
+          cp target/linux/qualcommax/ipq60xx/base-files/lib/upgrade/platform.sh /tmp/custom-config/
+          cp package/firmware/ipq-wifi/Makefile /tmp/custom-config/
+          rm -rf package/boot package/firmware/ipq-wifi target/linux/generic target/linux/qualcommax package/firmware/ath11k-firmware package/kernel/mac80211 package/kernel/nat46
+          git clone --depth=1 --branch=main-nss https://github.com/LiBwrt/openwrt-6.x /tmp/libwrt
+          cp -rf /tmp/libwrt/target/linux/generic target/linux/
+          cp -rf /tmp/libwrt/target/linux/qualcommax target/linux/
+          cp -rf /tmp/libwrt/package/boot package/
+          cp -rf /tmp/libwrt/package/firmware/ipq-wifi package/firmware/
+          cp -rf /tmp/libwrt/package/firmware/ath11k-firmware package/firmware/
+          cp -rf /tmp/libwrt/package/kernel/mac80211 package/kernel/
+          cp -rf /tmp/libwrt/package/kernel/nat46 package/kernel/
+          rm -rf /tmp/libwrt
+          wget -N https://github.com/LiBwrt/LibWrt/raw/refs/heads/main-nss/include/image-commands.mk -P include/
+          wget -N https://github.com/LiBwrt/LibWrt/raw/refs/heads/main-nss/config/Config-ipq.in -P config/
+          wget -N https://github.com/LiBwrt/LibWrt/raw/refs/heads/main-nss/Config.in -P ./
+          git clone https://github.com/qosmio/nss-packages.git package/nss-packages
+          git clone https://github.com/qosmio/sqm-scripts-nss.git package/sqm-scripts-nss
+          sed -i "/ECM_INTERFACE_RAWIP_ENABLE/d" package/nss-packages/qca-nss-ecm/Makefile
+          rm -rf package/nss-packages/nss-userspace-oss
+          sed -i "s/luci uboot-envtools wpad-openssl/luci uboot-envtools wpad-mbedtls/" target/linux/qualcommax/Makefile
+          cp /tmp/custom-config/ipq6000-redmi-ax5-jdc.dts target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/
+          cp /tmp/custom-config/ipq60xx.mk target/linux/qualcommax/image/
+          cp /tmp/custom-config/02_network target/linux/qualcommax/ipq60xx/base-files/etc/board.d/
+          cp /tmp/custom-config/11-ath11k-caldata target/linux/qualcommax/ipq60xx/base-files/etc/hotplug.d/firmware/
+          cp /tmp/custom-config/platform.sh target/linux/qualcommax/ipq60xx/base-files/lib/upgrade/
+          cp /tmp/custom-config/Makefile package/firmware/ipq-wifi/
+
+      - name: Configure build
+        run: |
+          echo "CONFIG_TARGET_qualcommax=y" > .config
+          echo "CONFIG_TARGET_qualcommax_ipq60xx=y" >> .config
+          echo "CONFIG_TARGET_qualcommax_ipq60xx_DEVICE_xiaomi_redmi-ax5-jdc=y" >> .config
+          echo "CONFIG_DEVEL=y" >> .config
+          echo "CONFIG_BPF_TOOLCHAIN_HOST=y" >> .config
+          echo "CONFIG_CCACHE=y" >> .config
+          echo "CONFIG_KERNEL_BUILD_USER=\"fanchmwrt\"" >> .config
+          echo "CONFIG_KERNEL_BUILD_DOMAIN=\"fanchmwrt.com\"" >> .config
+          echo "CONFIG_PACKAGE_qca-nss-ecm=y" >> .config
+          echo "CONFIG_PACKAGE_qca-nss-gmac=y" >> .config
+          echo "CONFIG_PACKAGE_sqm-scripts-nss=y" >> .config
+          echo "CONFIG_PACKAGE_kmod-ath11k-ahb=y" >> .config
+          echo "CONFIG_PACKAGE_ath11k-firmware-ipq6018=y" >> .config
+          echo "CONFIG_PACKAGE_ipq-wifi-xiaomi_redmi-ax5-jdc=y" >> .config
+          echo "CONFIG_PACKAGE_wpad-mbedtls=y" >> .config
+          echo "CONFIG_KERNEL_CC_OPTIMIZE_FOR_SIZE=y" >> .config
+          make defconfig
+
+      - name: Start build
+        run: |
+          make -j$(nproc) BUILD_LOG=1 2>&1 | tee build.log
+        timeout-minutes: 480
+
+      - name: Upload build log
+        uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: build-log
+          path: build.log
+
+      - name: Upload firmware images
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: redmi-ax5-jdc-firmware
+          path: |
+            bin/targets/qualcommax/ipq60xx/*.bin
+            bin/targets/qualcommax/ipq60xx/*.img
+            bin/targets/qualcommax/ipq60xx/*.tar
+            bin/targets/qualcommax/ipq60xx/*.ubi
+          retention-days: 30

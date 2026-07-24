@@ -229,3 +229,15 @@ define Device/yuncore_fap650
 	IMAGE/factory.ubin := append-ubi | qsdk-ipq-factory-nand
 endef
 TARGET_DEVICES += yuncore_fap650
+
+define Device/xiaomi_redmi-ax5-jdc
+	$(call Device/FitImage)
+	$(call Device/EmmcImage)
+	DEVICE_VENDOR := Xiaomi
+	DEVICE_MODEL := Redmi AX5 JDC
+	SOC := ipq6000
+	DEVICE_PACKAGES := ipq-wifi-xiaomi_redmi-ax5-jdc kmod-fs-f2fs f2fs-tools \
+		ath11k-firmware-ipq6018 kmod-ath11k-ahb
+	SUPPORTED_DEVICES += xiaomi,redmi-ax5-jdc
+endef
+TARGET_DEVICES += xiaomi_redmi-ax5-jdc
