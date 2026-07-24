@@ -238,7 +238,9 @@ define Device/xiaomi_redmi-ax5-jdc
 	DEVICE_PACKAGES := ipq-wifi-xiaomi_redmi-ax5-jdc kmod-fs-f2fs f2fs-tools \
 		ath11k-firmware-ipq6018 kmod-ath11k-ahb
 	SUPPORTED_DEVICES += xiaomi,redmi-ax5-jdc
-	IMAGES := sysupgrade.bin
+	IMAGES := factory.bin sysupgrade.bin
+	IMAGE/factory.bin := append-kernel | pad-offset $$(BLOCKSIZE) 64 | \
+		append-uImage-fakehdr filesystem | pad-to 64k
 	IMAGE/sysupgrade.bin := append-kernel | pad-offset $$(BLOCKSIZE) 64 | \
 		append-uImage-fakehdr filesystem | sysupgrade-tar kernel=$$@ | \
 		append-metadata
