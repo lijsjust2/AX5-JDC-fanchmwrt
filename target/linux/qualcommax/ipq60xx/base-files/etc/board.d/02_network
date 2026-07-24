@@ -12,7 +12,9 @@ ipq60xx_setup_interfaces()
 
 	case "$board" in
 	8devices,mango-dvk|\
-	glinet,gl-axt1800)
+	glinet,gl-axt1800|\
+	link,nn6000-v1|\
+	lg,gapd-7500)
 		ucidef_set_interfaces_lan_wan "lan1 lan2" "wan"
 		;;
 	alfa-network,ap120c-ax)
@@ -21,16 +23,27 @@ ipq60xx_setup_interfaces()
 	cambiumnetworks,xe3-4)
 		ucidef_set_interface_lan "lan1 lan2" "dhcp"
 		;;
+	jdcloud,re-cs-02|\
 	glinet,gl-ax1800|\
 	linksys,mr7350|\
 	linksys,mr7500|\
-	xiaomi,redmi-ax5-jdc|\
+	link,nn6000-v2|\
+	kt,ar06-012h|\
 	yuncore,fap650)
 		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3 lan4" "wan"
 		;;
 	netgear,wax214)
 		ucidef_set_interfaces_lan_wan "lan"
 		;;
+	jdcloud,re-ss-01|\
+	jdcloud,re-cs-07|\
+	anysafe,e1|\
+	cmiot,ax18|\
+	redmi,ax5|\
+	redmi,ax5-jdcloud|\
+	xiaomi,ax1800|\
+	xiaomi,redmi-ax5-jdc|\
+	zn,m2|\
 	qihoo,360v6)
 		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3" "wan"
 		;;
@@ -68,11 +81,6 @@ ipq60xx_setup_macs()
 	tplink,eap625-outdoor-hd-v1)
 		label_mac=$(get_mac_binary /tmp/factory_data/default-mac 0)
 		lan_mac=$label_mac
-		;;
-	xiaomi,redmi-ax5-jdc)
-		label_mac=$(mtd_get_mac_ascii devinfo hw_mac_addr)
-		lan_mac=$label_mac
-		wan_mac=$(macaddr_add "$lan_mac" 1)
 		;;
 	esac
 
