@@ -232,12 +232,15 @@ TARGET_DEVICES += yuncore_fap650
 
 define Device/xiaomi_redmi-ax5-jdc
 	$(call Device/FitImage)
-	$(call Device/EmmcImage)
 	DEVICE_VENDOR := Xiaomi
 	DEVICE_MODEL := Redmi AX5 JDC
 	SOC := ipq6000
 	DEVICE_PACKAGES := ipq-wifi-xiaomi_redmi-ax5-jdc kmod-fs-f2fs f2fs-tools \
 		ath11k-firmware-ipq6018 kmod-ath11k-ahb
 	SUPPORTED_DEVICES += xiaomi,redmi-ax5-jdc
+	IMAGES := sysupgrade.bin
+	IMAGE/sysupgrade.bin := append-kernel | pad-offset $$(BLOCKSIZE) 64 | \
+		append-uImage-fakehdr filesystem | sysupgrade-tar kernel=$$@ | \
+		append-metadata
 endef
 TARGET_DEVICES += xiaomi_redmi-ax5-jdc
