@@ -239,10 +239,7 @@ define Device/xiaomi_redmi-ax5-jdc
 		ath11k-firmware-ipq6018 kmod-ath11k-ahb
 	SUPPORTED_DEVICES += xiaomi,redmi-ax5-jdc
 	IMAGES := factory.bin sysupgrade.bin
-	IMAGE/factory.bin := append-kernel | pad-offset $$(BLOCKSIZE) 64 | \
-		append-uImage-fakehdr filesystem | pad-to 64k
-	IMAGE/sysupgrade.bin := append-kernel | pad-offset $$(BLOCKSIZE) 64 | \
-		append-uImage-fakehdr filesystem | sysupgrade-tar kernel=$$@ | \
-		append-metadata
+	IMAGE/factory.bin := append-kernel | pad-to 64k | append-rootfs | pad-rootfs | pad-to 64k
+	IMAGE/sysupgrade.bin := append-kernel | pad-to 64k | append-rootfs | pad-rootfs | check-size | append-metadata
 endef
 TARGET_DEVICES += xiaomi_redmi-ax5-jdc
