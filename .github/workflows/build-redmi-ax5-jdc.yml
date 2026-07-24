@@ -7,6 +7,9 @@ on:
 
 permissions:
   contents: read
+  packages: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -73,3 +76,14 @@ jobs:
             bin/targets/qualcommax/ipq60xx/*.tar
             bin/targets/qualcommax/ipq60xx/*.ubi
           retention-days: 30
+
+      - name: Create Release
+        if: success()
+        uses: ncipollo/release-action@v1
+        with:
+          artifacts: "bin/targets/qualcommax/ipq60xx/*.bin,bin/targets/qualcommax/ipq60xx/*.img,bin/targets/qualcommax/ipq60xx/*.tar,bin/targets/qualcommax/ipq60xx/*.ubi"
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag: "Redmi-AX5-JDC-${{ github.run_id }}"
+          name: "Redmi AX5 JDC Firmware Build ${{ github.run_id }}"
+          body: "Redmi AX5 JDC firmware build ${{ github.run_id }}.\n\n**Firmware Info:**\n- Base: fanchmwrt\n- Target: Qualcomm AX IPQ60xx\n- Device: Xiaomi Redmi AX5 JDC\n\n**Files:**\n- factory.bin: For U-Boot flashing\n- sysupgrade.bin: For LuCI upgrade"
+          allowUpdates: true
